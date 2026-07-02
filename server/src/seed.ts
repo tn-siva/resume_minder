@@ -10,7 +10,7 @@ import { db, run, one } from './db';
 
 const force = process.argv.includes('--force');
 
-const existing = one<any>('SELECT COUNT(*) AS n FROM experiences')?.n ?? 0;
+const existing = one<{ n: number }>('SELECT COUNT(*) AS n FROM experiences')?.n ?? 0;
 if (existing > 0 && !force) {
   console.log(`[seed] ${existing} experiences already present — skipping. Use "npm run seed -- --force" to reset.`);
   process.exit(0);
@@ -139,11 +139,11 @@ const seed = db.transaction(() => {
 
 seed();
 const counts = {
-  skills: one<any>('SELECT COUNT(*) n FROM skills')?.n,
-  experiences: one<any>('SELECT COUNT(*) n FROM experiences')?.n,
-  bullets: one<any>('SELECT COUNT(*) n FROM bullets')?.n,
-  versions: one<any>('SELECT COUNT(*) n FROM resume_versions')?.n,
-  applications: one<any>('SELECT COUNT(*) n FROM applications')?.n,
+  skills: one<{ n: number }>('SELECT COUNT(*) n FROM skills')?.n,
+  experiences: one<{ n: number }>('SELECT COUNT(*) n FROM experiences')?.n,
+  bullets: one<{ n: number }>('SELECT COUNT(*) n FROM bullets')?.n,
+  versions: one<{ n: number }>('SELECT COUNT(*) n FROM resume_versions')?.n,
+  applications: one<{ n: number }>('SELECT COUNT(*) n FROM applications')?.n,
 };
 console.log('[seed] done:', JSON.stringify(counts));
 process.exit(0);

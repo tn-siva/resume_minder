@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { db, one, many, run } from '../db';
 import { skillsForBullet, setBulletSkills, getHydratedBullet } from '../mappers';
+import type { BulletRow } from '../types';
 
 const r = Router();
 
@@ -49,10 +50,9 @@ r.get('/', (req: Request, res: Response) => {
     'e.sort_order, e.is_current DESC, b.sort_order, b.id';
   sql += ` ORDER BY ${order}`;
 
-  const rows = many<any>(sql, ...params);
-  res.json(rows.map((b) => {
-    const experience = { id: b.experience_id, org: b.exp_org, title: b.exp_title, kind: b.exp_kind };
-    delete b.exp_org; delete b.exp_title; delete b.exp_kind;
+  const rows = many<BulletRow & { exp_org: string; exp_title: string; exp_kind: string; used_in_versions: number }>(sql, ...params);
+  res.json(rows.map(({ exp_org, exp_title, exp_kind, ...b }) => {
+    const experience = { id: b.experience_id, org: exp_org, title: exp_title, kind: exp_kind };
     return { ...b, is_favorite: !!b.is_favorite, experience, skills: skillsForBullet(b.id) };
   }));
 });
@@ -77,7 +77,7 @@ r.post('/', (req: Request, res: Response) => {
 
 r.put('/:id', (req: Request, res: Response) => {
   const id = Number(req.params.id);
-  const cur = one<any>('SELECT * FROM bullets WHERE id = ?', id);
+  const cur = one<BulletRow>('SELECT * FROM bullets WHERE id = ?', id);
   if (!cur) {
     res.status(404).json({ error: 'not found' });
     return;
@@ -97,7 +97,7 @@ r.put('/:id', (req: Request, res: Response) => {
 
 r.delete('/:id', (req: Request, res: Response) => {
   const id = Number(req.params.id);
-  const cur = one<any>('SELECT * FROM bullets WHERE id = ?', id);
+  const cur = one<BulletRow>('SELECT * FROM bullets WHERE id = ?', id);
   if (!cur) {
     res.status(404).json({ error: 'not found' });
     return;

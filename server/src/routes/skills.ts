@@ -1,11 +1,12 @@
 import { Router, type Request, type Response } from 'express';
 import { one, many, run } from '../db';
+import type { SkillRow } from '../types';
 
 const r = Router();
 
 // List all skills with how many bullets carry each.
 r.get('/', (_req: Request, res: Response) => {
-  const rows = many(`
+  const rows = many<SkillRow & { bullet_count: number }>(`
     SELECT s.*,
            (SELECT COUNT(*) FROM bullet_skills bs WHERE bs.skill_id = s.id) AS bullet_count
     FROM skills s
@@ -25,7 +26,7 @@ r.post('/', (req: Request, res: Response) => {
       'INSERT INTO skills(name, category, color, sort_order) VALUES (?,?,?,?)',
       b.name, b.category, b.color, b.sort_order ?? 0,
     );
-    res.status(201).json(one('SELECT * FROM skills WHERE id = ?', info.lastInsertRowid));
+    res.status(201).json(one<SkillRow>('SELECT * FROM skills WHERE id = ?', info.lastInsertRowid));
   } catch (e: any) {
     res.status(409).json({ error: e.message });
   }
@@ -33,7 +34,7 @@ r.post('/', (req: Request, res: Response) => {
 
 r.put('/:id', (req: Request, res: Response) => {
   const id = Number(req.params.id);
-  const cur = one<any>('SELECT * FROM skills WHERE id = ?', id);
+  const cur = one<SkillRow>('SELECT * FROM skills WHERE id = ?', id);
   if (!cur) {
     res.status(404).json({ error: 'not found' });
     return;
@@ -46,7 +47,7 @@ r.put('/:id', (req: Request, res: Response) => {
     b.color === undefined ? cur.color : b.color,
     b.sort_order ?? cur.sort_order, id,
   );
-  res.json(one('SELECT * FROM skills WHERE id = ?', id));
+  res.json(one<SkillRow>('SELECT * FROM skills WHERE id = ?', id));
 });
 
 r.delete('/:id', (req: Request, res: Response) => {

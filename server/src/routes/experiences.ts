@@ -1,16 +1,17 @@
 import { Router, type Request, type Response } from 'express';
 import { db, one, many, run } from '../db';
 import { hydrateBulletsForExperience } from '../mappers';
+import type { ExperienceRow } from '../types';
 
 const r = Router();
 
-function shapeExperience(e: any) {
+function shapeExperience(e: ExperienceRow) {
   return { ...e, is_current: !!e.is_current, bullets: hydrateBulletsForExperience(e.id) };
 }
 
 // All experiences, each with its hydrated bullets. Most recent / current first.
 r.get('/', (_req: Request, res: Response) => {
-  const exps = many<any>(`
+  const exps = many<ExperienceRow>(`
     SELECT * FROM experiences
     ORDER BY sort_order, is_current DESC, COALESCE(end_date, '9999') DESC, start_date DESC, id DESC
   `);
@@ -18,7 +19,7 @@ r.get('/', (_req: Request, res: Response) => {
 });
 
 r.get('/:id', (req: Request, res: Response) => {
-  const e = one<any>('SELECT * FROM experiences WHERE id = ?', Number(req.params.id));
+  const e = one<ExperienceRow>('SELECT * FROM experiences WHERE id = ?', Number(req.params.id));
   if (!e) {
     res.status(404).json({ error: 'not found' });
     return;
@@ -38,13 +39,13 @@ r.post('/', (req: Request, res: Response) => {
     b.org, b.title, b.location, b.start_date, b.end_date,
     b.is_current ? 1 : 0, b.summary, b.kind ?? 'work', b.sort_order ?? 0,
   );
-  const e = one<any>('SELECT * FROM experiences WHERE id = ?', info.lastInsertRowid);
+  const e = one<ExperienceRow>('SELECT * FROM experiences WHERE id = ?', info.lastInsertRowid)!;
   res.status(201).json(shapeExperience(e));
 });
 
 r.put('/:id', (req: Request, res: Response) => {
   const id = Number(req.params.id);
-  const cur = one<any>('SELECT * FROM experiences WHERE id = ?', id);
+  const cur = one<ExperienceRow>('SELECT * FROM experiences WHERE id = ?', id);
   if (!cur) {
     res.status(404).json({ error: 'not found' });
     return;
@@ -62,12 +63,12 @@ r.put('/:id', (req: Request, res: Response) => {
     b.summary === undefined ? cur.summary : b.summary,
     b.kind ?? cur.kind, b.sort_order ?? cur.sort_order, id,
   );
-  res.json(shapeExperience(one<any>('SELECT * FROM experiences WHERE id = ?', id)));
+  res.json(shapeExperience(one<ExperienceRow>('SELECT * FROM experiences WHERE id = ?', id)!));
 });
 
 r.delete('/:id', (req: Request, res: Response) => {
   const id = Number(req.params.id);
-  const cur = one<any>('SELECT id FROM experiences WHERE id = ?', id);
+  const cur = one<Pick<ExperienceRow, 'id'>>('SELECT id FROM experiences WHERE id = ?', id);
   if (!cur) {
     res.status(404).json({ error: 'not found' });
     return;

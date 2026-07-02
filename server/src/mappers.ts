@@ -1,8 +1,9 @@
 import { db, one, many, run } from './db';
+import type { BulletRow, SkillRow } from './types';
 
 /** All skills attached to a bullet, ordered for display. */
 export function skillsForBullet(bulletId: number) {
-  return many(
+  return many<SkillRow>(
     `SELECT s.* FROM skills s
      JOIN bullet_skills bs ON bs.skill_id = s.id
      WHERE bs.bullet_id = ?
@@ -13,7 +14,7 @@ export function skillsForBullet(bulletId: number) {
 
 /** Bullets for one experience, hydrated with their skills. */
 export function hydrateBulletsForExperience(experienceId: number) {
-  const bullets = many<any>(
+  const bullets = many<BulletRow>(
     'SELECT * FROM bullets WHERE experience_id = ? ORDER BY sort_order, id',
     experienceId,
   );
@@ -34,7 +35,7 @@ export function setBulletSkills(bulletId: number, skillIds: number[] | undefined
 
 /** A single bullet, hydrated with skills. */
 export function getHydratedBullet(id: number) {
-  const b = one<any>('SELECT * FROM bullets WHERE id = ?', id);
+  const b = one<BulletRow>('SELECT * FROM bullets WHERE id = ?', id);
   if (!b) return undefined;
   return { ...b, is_favorite: !!b.is_favorite, skills: skillsForBullet(id) };
 }
