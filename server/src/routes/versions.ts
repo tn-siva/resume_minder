@@ -6,6 +6,11 @@ import { htmlToPdf } from '../render/pdf';
 
 const r = Router();
 
+/** Section/item mutations should surface on the Versions page, which sorts by updated_at. */
+function touchVersion(versionId: number) {
+  run(`UPDATE resume_versions SET updated_at = datetime('now') WHERE id = ?`, versionId);
+}
+
 /** A version resolved down to sections -> items -> the effective bullet text. */
 function getFullVersion(id: number) {
   const v = one<any>('SELECT * FROM resume_versions WHERE id = ?', id);
@@ -131,6 +136,7 @@ r.post('/:id/sections', (req: Request, res: Response) => {
   if (!b.type || !b.title) { res.status(400).json({ error: 'type and title are required' }); return; }
   const next = one<any>('SELECT COALESCE(MAX(sort_order)+1,0) AS n FROM sections WHERE version_id=?', versionId);
   run('INSERT INTO sections(version_id, type, title, sort_order) VALUES (?,?,?,?)', versionId, b.type, b.title, b.sort_order ?? next.n);
+  touchVersion(versionId);
   res.status(201).json(getFullVersion(versionId));
 });
 
@@ -141,19 +147,24 @@ r.patch('/sections/:sid', (req: Request, res: Response) => {
   const b = req.body ?? {};
   run('UPDATE sections SET type=?, title=?, sort_order=? WHERE id=?',
     b.type ?? cur.type, b.title ?? cur.title, b.sort_order ?? cur.sort_order, sid);
+  touchVersion(cur.version_id);
   res.json(getFullVersion(cur.version_id));
 });
 
 r.delete('/sections/:sid', (req: Request, res: Response) => {
   const cur = one<any>('SELECT version_id FROM sections WHERE id = ?', Number(req.params.sid));
   run('DELETE FROM sections WHERE id = ?', Number(req.params.sid));
+  if (cur) touchVersion(cur.version_id);
   res.json(cur ? getFullVersion(cur.version_id) : { ok: true });
 });
 
 r.put('/:id/sections/order', (req: Request, res: Response) => {
   const versionId = Number(req.params.id);
   const ids: number[] = req.body?.ids ?? [];
-  db.transaction(() => ids.forEach((sid, i) => run('UPDATE sections SET sort_order=? WHERE id=? AND version_id=?', i, sid, versionId)))();
+  db.transaction(() => {
+    ids.forEach((sid, i) => run('UPDATE sections SET sort_order=? WHERE id=? AND version_id=?', i, sid, versionId));
+    touchVersion(versionId);
+  })();
   res.json(getFullVersion(versionId));
 });
 
@@ -166,6 +177,7 @@ r.post('/sections/:sid/items', (req: Request, res: Response) => {
   const next = one<any>('SELECT COALESCE(MAX(sort_order)+1,0) AS n FROM section_items WHERE section_id=?', sid);
   run('INSERT INTO section_items(section_id, bullet_id, override_text, sort_order) VALUES (?,?,?,?)',
     sid, b.bullet_id, b.override_text, b.sort_order ?? next.n);
+  touchVersion(section.version_id);
   res.status(201).json(getFullVersion(section.version_id));
 });
 
@@ -175,6 +187,15 @@ r.patch('/items/:iid', (req: Request, res: Response) => {
   if (!cur) { res.status(404).json({ error: 'not found' }); return; }
   const b = req.body ?? {};
   const newSectionId = b.section_id === undefined ? cur.section_id : Number(b.section_id);
+  if (b.section_id !== undefined && newSectionId !== cur.section_id) {
+    const curSection = one<any>('SELECT version_id FROM sections WHERE id = ?', cur.section_id);
+    const newSection = one<any>('SELECT version_id FROM sections WHERE id = ?', newSectionId);
+    if (!newSection) { res.status(400).json({ error: 'target section does not exist' }); return; }
+    if (newSection.version_id !== curSection?.version_id) {
+      res.status(400).json({ error: 'section_id belongs to a different resume version; items cannot move across versions' });
+      return;
+    }
+  }
   // when moving to a different section, drop it at the end unless told otherwise
   let sortOrder = b.sort_order ?? cur.sort_order;
   if (newSectionId !== cur.section_id && b.sort_order === undefined) {
@@ -186,6 +207,7 @@ r.patch('/items/:iid', (req: Request, res: Response) => {
     b.override_text === undefined ? cur.override_text : b.override_text,
     sortOrder, iid);
   const section = one<any>('SELECT version_id FROM sections WHERE id = ?', newSectionId);
+  touchVersion(section.version_id);
   res.json(getFullVersion(section.version_id));
 });
 
@@ -194,6 +216,7 @@ r.delete('/items/:iid', (req: Request, res: Response) => {
   run('DELETE FROM section_items WHERE id = ?', Number(req.params.iid));
   if (!cur) { res.json({ ok: true }); return; }
   const section = one<any>('SELECT version_id FROM sections WHERE id = ?', cur.section_id);
+  touchVersion(section.version_id);
   res.json(getFullVersion(section.version_id));
 });
 
@@ -202,6 +225,7 @@ r.put('/sections/:sid/items/order', (req: Request, res: Response) => {
   const ids: number[] = req.body?.ids ?? [];
   db.transaction(() => ids.forEach((iid, i) => run('UPDATE section_items SET sort_order=? WHERE id=? AND section_id=?', i, iid, sid)))();
   const section = one<any>('SELECT version_id FROM sections WHERE id = ?', sid);
+  if (section) touchVersion(section.version_id);
   res.json(section ? getFullVersion(section.version_id) : { ok: true });
 });
 

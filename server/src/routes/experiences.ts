@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { one, many, run } from '../db';
+import { db, one, many, run } from '../db';
 import { hydrateBulletsForExperience } from '../mappers';
 
 const r = Router();
@@ -66,7 +66,25 @@ r.put('/:id', (req: Request, res: Response) => {
 });
 
 r.delete('/:id', (req: Request, res: Response) => {
-  run('DELETE FROM experiences WHERE id = ?', Number(req.params.id));
+  const id = Number(req.params.id);
+  const cur = one<any>('SELECT id FROM experiences WHERE id = ?', id);
+  if (!cur) {
+    res.status(404).json({ error: 'not found' });
+    return;
+  }
+  db.transaction(() => {
+    // deleting an experience cascades to its bullets; freeze each bullet's text
+    // into any items still inheriting it so composed resumes don't go blank
+    const materialized = run(
+      `UPDATE section_items
+       SET override_text = (SELECT text FROM bullets WHERE bullets.id = section_items.bullet_id)
+       WHERE override_text IS NULL
+         AND bullet_id IN (SELECT id FROM bullets WHERE experience_id = ?)`,
+      id,
+    );
+    run('DELETE FROM experiences WHERE id = ?', id);
+    console.log(`[server] deleted experience ${id}; materialized text into ${materialized.changes} section item(s)`);
+  })();
   res.status(204).end();
 });
 

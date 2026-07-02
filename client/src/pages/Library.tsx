@@ -75,7 +75,11 @@ export default function Library() {
   }
 
   async function removeBullet(b: Bullet) {
-    if (!window.confirm('Delete this bullet?')) return;
+    const used = b.used_in_versions ?? 0;
+    const msg = used > 0
+      ? `Delete this bullet? It appears in ${used} resume version${used === 1 ? '' : 's'}; those lines will keep their current text.`
+      : 'Delete this bullet?';
+    if (!window.confirm(msg)) return;
     await api.bullets.remove(b.id);
     refreshAll();
   }

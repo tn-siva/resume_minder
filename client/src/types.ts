@@ -27,6 +27,7 @@ export interface Bullet {
   is_favorite: boolean;
   skills: Skill[];
   experience?: BulletExperienceRef;
+  used_in_versions?: number;
 }
 
 export interface Experience {

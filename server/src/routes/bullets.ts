@@ -17,7 +17,10 @@ r.get('/', (req: Request, res: Response) => {
   const params: unknown[] = [];
 
   let sql = `
-    SELECT b.*, e.org AS exp_org, e.title AS exp_title, e.kind AS exp_kind
+    SELECT b.*, e.org AS exp_org, e.title AS exp_title, e.kind AS exp_kind,
+           (SELECT COUNT(DISTINCT sec.version_id)
+            FROM section_items si JOIN sections sec ON sec.id = si.section_id
+            WHERE si.bullet_id = b.id) AS used_in_versions
     FROM bullets b
     JOIN experiences e ON e.id = b.experience_id`;
 
@@ -93,7 +96,22 @@ r.put('/:id', (req: Request, res: Response) => {
 });
 
 r.delete('/:id', (req: Request, res: Response) => {
-  run('DELETE FROM bullets WHERE id = ?', Number(req.params.id));
+  const id = Number(req.params.id);
+  const cur = one<any>('SELECT * FROM bullets WHERE id = ?', id);
+  if (!cur) {
+    res.status(404).json({ error: 'not found' });
+    return;
+  }
+  db.transaction(() => {
+    // keep composed resume lines readable: freeze the bullet's text into any
+    // items that were still inheriting it before the FK sets bullet_id NULL
+    const materialized = run(
+      'UPDATE section_items SET override_text = ? WHERE bullet_id = ? AND override_text IS NULL',
+      cur.text, id,
+    );
+    run('DELETE FROM bullets WHERE id = ?', id);
+    console.log(`[server] deleted bullet ${id}; materialized text into ${materialized.changes} section item(s)`);
+  })();
   res.status(204).end();
 });
 
