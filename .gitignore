@@ -1,0 +1,21 @@
+node_modules/
+dist/
+build/
+*.log
+npm-debug.log*
+
+# Local SQLite database (standard SQLite file — back it up however you like)
+server/data/
+
+# Generated PDFs / exports
+exports/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Env
+.env
+.env.local
