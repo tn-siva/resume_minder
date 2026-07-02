@@ -512,7 +512,6 @@ export default function Composer() {
 }
 
 function PreviewView({ v, onBack }: { v: ResumeVersion; onBack: () => void }) {
-  const sections = v.sections ?? [];
   return (
     <div>
       <button className="btn btn-ghost btn-sm" onClick={onBack}>
@@ -527,29 +526,11 @@ function PreviewView({ v, onBack }: { v: ResumeVersion; onBack: () => void }) {
           Export PDF
         </button>
       </div>
-      <div className="preview-doc">
-        {sections.length === 0 ? (
-          <div className="empty">Nothing to preview yet.</div>
-        ) : (
-          sections.map((s) => (
-            <div key={s.id}>
-              <h2>{s.title}</h2>
-              {s.type === 'summary' ? (
-                s.items.map((it) => <p key={it.id}>{it.text}</p>)
-              ) : (
-                <ul>
-                  {s.items.map((it) => (
-                    <li key={it.id}>
-                      {it.text}
-                      {it.bullet?.metric ? <em style={{ color: 'var(--ink-soft)' }}> — {it.bullet.metric}</em> : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))
-        )}
-      </div>
+      <iframe
+        className="preview-doc"
+        title="Resume preview"
+        src={`/api/versions/${v.id}/export.pdf?format=html&theme=${encodeURIComponent(v.theme)}`}
+      />
     </div>
   );
 }

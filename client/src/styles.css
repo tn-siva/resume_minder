@@ -585,29 +585,17 @@ textarea {
   padding: 40px;
   text-align: center;
 }
+/* iframe hosting the exact export markup; padding stands in for the PDF page margins */
 .preview-doc {
+  display: block;
+  width: 100%;
+  max-width: 8.5in;
+  min-height: 11in;
   background: #fff;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 40px 48px;
-  max-width: 760px;
+  padding: 0.6in 0.65in;
   box-shadow: var(--shadow);
-}
-.preview-doc h2 {
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--accent-ink);
-  border-bottom: 2px solid var(--accent-soft);
-  padding-bottom: 4px;
-  margin: 22px 0 10px;
-}
-.preview-doc ul {
-  margin: 0;
-  padding-left: 18px;
-}
-.preview-doc li {
-  margin-bottom: 6px;
 }
 
 /* ---------- composer ---------- */
