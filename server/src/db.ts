@@ -116,6 +116,28 @@ CREATE INDEX IF NOT EXISTS idx_applications_version  ON applications(version_id)
 // Ensure the single profile row exists.
 db.exec(`INSERT OR IGNORE INTO profile(id) VALUES (1)`);
 
+// --- schema migrations (PRAGMA user_version ladder) ---
+// The CREATE TABLE block above is the baseline for FRESH databases. Existing
+// personal DBs won't pick up new columns from it, so any schema change after
+// launch must ALSO be added here as a migration.
+//
+// To add a migration: append one SQL string to MIGRATIONS below AND mirror the
+// change in the baseline CREATE block above (so fresh DBs are born up to date).
+// Migrations run in order; user_version tracks how many have been applied.
+const MIGRATIONS: string[] = [
+  // e.g. `ALTER TABLE experiences ADD COLUMN tags TEXT`,
+];
+
+const currentVersion = db.pragma('user_version', { simple: true }) as number;
+if (currentVersion < MIGRATIONS.length) {
+  const migrate = db.transaction(() => {
+    for (let i = currentVersion; i < MIGRATIONS.length; i++) db.exec(MIGRATIONS[i]);
+    db.pragma(`user_version = ${MIGRATIONS.length}`);
+  });
+  migrate();
+  console.log(`[db] migrated schema v${currentVersion} -> v${MIGRATIONS.length}`);
+}
+
 // --- tiny query helpers (better-sqlite3 rejects `undefined` params, so coerce to null) ---
 function norm(params: unknown[]): unknown[] {
   return params.map((p) => (p === undefined ? null : p));
