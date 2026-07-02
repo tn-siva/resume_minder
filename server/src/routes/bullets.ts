@@ -83,7 +83,7 @@ r.put('/:id', (req: Request, res: Response) => {
   const tx = db.transaction(() => {
     run(
       `UPDATE bullets SET text=?, metric=?, sort_order=?, is_favorite=?, updated_at=datetime('now') WHERE id=?`,
-      b.text ?? cur.text, b.metric ?? cur.metric, b.sort_order ?? cur.sort_order,
+      b.text ?? cur.text, b.metric === undefined ? cur.metric : b.metric, b.sort_order ?? cur.sort_order,
       b.is_favorite === undefined ? cur.is_favorite : (b.is_favorite ? 1 : 0), id,
     );
     if (b.skillIds !== undefined) setBulletSkills(id, b.skillIds);

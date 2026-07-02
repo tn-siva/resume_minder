@@ -33,9 +33,13 @@ r.put('/:id', (req: Request, res: Response) => {
     `UPDATE applications
      SET company=?, role=?, job_url=?, location=?, version_id=?, status=?, applied_at=?, notes=?, updated_at=datetime('now')
      WHERE id=?`,
-    b.company ?? cur.company, b.role ?? cur.role, b.job_url ?? cur.job_url, b.location ?? cur.location,
+    b.company ?? cur.company, b.role ?? cur.role,
+    b.job_url === undefined ? cur.job_url : b.job_url,
+    b.location === undefined ? cur.location : b.location,
     b.version_id === undefined ? cur.version_id : b.version_id,
-    b.status ?? cur.status, b.applied_at ?? cur.applied_at, b.notes ?? cur.notes, id,
+    b.status ?? cur.status,
+    b.applied_at === undefined ? cur.applied_at : b.applied_at,
+    b.notes === undefined ? cur.notes : b.notes, id,
   );
   res.json(one('SELECT * FROM applications WHERE id = ?', id));
 });

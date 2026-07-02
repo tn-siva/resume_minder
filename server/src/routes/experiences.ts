@@ -54,10 +54,13 @@ r.put('/:id', (req: Request, res: Response) => {
     `UPDATE experiences
      SET org=?, title=?, location=?, start_date=?, end_date=?, is_current=?, summary=?, kind=?, sort_order=?, updated_at=datetime('now')
      WHERE id=?`,
-    b.org ?? cur.org, b.title ?? cur.title, b.location ?? cur.location,
-    b.start_date ?? cur.start_date, b.end_date ?? cur.end_date,
+    b.org ?? cur.org, b.title ?? cur.title,
+    b.location === undefined ? cur.location : b.location,
+    b.start_date === undefined ? cur.start_date : b.start_date,
+    b.end_date === undefined ? cur.end_date : b.end_date,
     b.is_current === undefined ? cur.is_current : (b.is_current ? 1 : 0),
-    b.summary ?? cur.summary, b.kind ?? cur.kind, b.sort_order ?? cur.sort_order, id,
+    b.summary === undefined ? cur.summary : b.summary,
+    b.kind ?? cur.kind, b.sort_order ?? cur.sort_order, id,
   );
   res.json(shapeExperience(one<any>('SELECT * FROM experiences WHERE id = ?', id)));
 });

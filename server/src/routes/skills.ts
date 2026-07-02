@@ -41,7 +41,10 @@ r.put('/:id', (req: Request, res: Response) => {
   const b = req.body ?? {};
   run(
     'UPDATE skills SET name=?, category=?, color=?, sort_order=? WHERE id=?',
-    b.name ?? cur.name, b.category ?? cur.category, b.color ?? cur.color, b.sort_order ?? cur.sort_order, id,
+    b.name ?? cur.name,
+    b.category === undefined ? cur.category : b.category,
+    b.color === undefined ? cur.color : b.color,
+    b.sort_order ?? cur.sort_order, id,
   );
   res.json(one('SELECT * FROM skills WHERE id = ?', id));
 });

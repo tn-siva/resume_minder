@@ -68,8 +68,11 @@ r.put('/:id', (req: Request, res: Response) => {
   const b = req.body ?? {};
   run(
     `UPDATE resume_versions SET name=?, target_role=?, target_company=?, notes=?, theme=?, updated_at=datetime('now') WHERE id=?`,
-    b.name ?? cur.name, b.target_role ?? cur.target_role, b.target_company ?? cur.target_company,
-    b.notes ?? cur.notes, b.theme ?? cur.theme, id,
+    b.name ?? cur.name,
+    b.target_role === undefined ? cur.target_role : b.target_role,
+    b.target_company === undefined ? cur.target_company : b.target_company,
+    b.notes === undefined ? cur.notes : b.notes,
+    b.theme ?? cur.theme, id,
   );
   res.json(getFullVersion(id));
 });
