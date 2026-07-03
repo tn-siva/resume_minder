@@ -5,22 +5,32 @@ interface Props {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** When true, overlay-click and Escape ask before discarding; explicit buttons still close directly. */
+  confirmDiscard?: boolean;
 }
 
-export default function Modal({ title, onClose, children, footer }: Props) {
+export default function Modal({ title, onClose, children, footer, confirmDiscard }: Props) {
+  const requestClose = () => {
+    if (confirmDiscard && !window.confirm('Discard unsaved changes?')) return;
+    onClose();
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (confirmDiscard && !window.confirm('Discard unsaved changes?')) return;
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, confirmDiscard]);
 
   return (
     <div
       className="modal-overlay"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) requestClose();
       }}
     >
       <div className="modal" role="dialog" aria-modal="true">

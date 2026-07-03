@@ -37,6 +37,14 @@ export default function BulletEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const initialSkillIds = bullet?.skills.map((s) => s.id) ?? [];
+  const dirty =
+    text !== (bullet?.text ?? '') ||
+    metric !== (bullet?.metric ?? '') ||
+    favorite !== (bullet?.is_favorite ?? false) ||
+    selected.length !== initialSkillIds.length ||
+    selected.some((id) => !initialSkillIds.includes(id));
+
   function toggle(id: number) {
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   }
@@ -89,6 +97,7 @@ export default function BulletEditor({
     <Modal
       title={bullet ? 'Edit bullet' : 'Add bullet'}
       onClose={onClose}
+      confirmDiscard={dirty}
       footer={
         <>
           <button className="btn" onClick={onClose}>

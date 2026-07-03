@@ -106,7 +106,9 @@ export default function Composer() {
   const guard = async (p: Promise<ResumeVersion>) => {
     try {
       setV(await p);
+      setError(null);
     } catch (e: any) {
+      console.error(e);
       setError(e.message);
     }
   };
@@ -121,8 +123,15 @@ export default function Composer() {
 
   useEffect(() => {
     loadVersion();
-    api.skills.list().then(setSkills).catch(() => {});
+    api.skills.list().then(setSkills).catch((e) => console.error(e));
   }, [loadVersion]);
+
+  // Auto-dismiss the error toast; keep the full-page error when the version itself failed to load.
+  useEffect(() => {
+    if (!error || !v) return;
+    const t = setTimeout(() => setError(null), 5000);
+    return () => clearTimeout(t);
+  }, [error, v]);
 
   const libQuery: BulletQuery = useMemo(
     () => ({ q: q.trim() || undefined, skills: selSkills, match: 'any', sort: 'experience' }),
@@ -130,7 +139,7 @@ export default function Composer() {
   );
   useEffect(() => {
     const t = setTimeout(() => {
-      api.bullets.list(libQuery).then(setLibrary).catch(() => {});
+      api.bullets.list(libQuery).then(setLibrary).catch((e) => console.error(e));
     }, 180);
     return () => clearTimeout(t);
   }, [libQuery]);

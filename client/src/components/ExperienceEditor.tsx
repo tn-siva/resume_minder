@@ -21,6 +21,16 @@ export default function ExperienceEditor({ experience, onClose, onSaved }: Props
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const dirty =
+    org !== (experience?.org ?? '') ||
+    title !== (experience?.title ?? '') ||
+    location !== (experience?.location ?? '') ||
+    kind !== (experience?.kind ?? 'work') ||
+    start !== (experience?.start_date ?? '') ||
+    end !== (experience?.end_date ?? '') ||
+    current !== (experience?.is_current ?? false) ||
+    summary !== (experience?.summary ?? '');
+
   async function save() {
     if (!org.trim() || !title.trim()) {
       setError('Organization and title are required.');
@@ -52,6 +62,7 @@ export default function ExperienceEditor({ experience, onClose, onSaved }: Props
     <Modal
       title={experience ? 'Edit experience' : 'Add experience'}
       onClose={onClose}
+      confirmDiscard={dirty}
       footer={
         <>
           <button className="btn" onClick={onClose}>

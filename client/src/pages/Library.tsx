@@ -85,8 +85,13 @@ export default function Library() {
   }
 
   async function toggleFav(b: Bullet) {
-    await api.bullets.update(b.id, { is_favorite: !b.is_favorite });
-    loadBullets();
+    try {
+      await api.bullets.update(b.id, { is_favorite: !b.is_favorite });
+      loadBullets();
+    } catch (e: any) {
+      console.error(e);
+      setError(e.message);
+    }
   }
 
   async function removeBullet(b: Bullet) {
@@ -95,8 +100,13 @@ export default function Library() {
       ? `Delete this bullet? It appears in ${used} resume version${used === 1 ? '' : 's'}; those lines will keep their current text.`
       : 'Delete this bullet?';
     if (!window.confirm(msg)) return;
-    await api.bullets.remove(b.id);
-    refreshAll();
+    try {
+      await api.bullets.remove(b.id);
+      refreshAll();
+    } catch (e: any) {
+      console.error(e);
+      setError(e.message);
+    }
   }
 
   const expMap = useMemo(() => new Map(experiences.map((e) => [e.id, e])), [experiences]);

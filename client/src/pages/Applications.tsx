@@ -28,13 +28,26 @@ export default function Applications() {
   }, []);
 
   async function setStatus(a: Application, status: string) {
+    const prevStatus = a.status;
     setApps((prev) => prev.map((x) => (x.id === a.id ? { ...x, status } : x)));
-    await api.applications.update(a.id, { status });
+    try {
+      await api.applications.update(a.id, { status });
+      setError(null);
+    } catch (e: any) {
+      console.error(e);
+      setApps((prev) => prev.map((x) => (x.id === a.id ? { ...x, status: prevStatus } : x)));
+      setError(e.message);
+    }
   }
   async function remove(a: Application) {
     if (!window.confirm(`Delete application to ${a.company}?`)) return;
-    await api.applications.remove(a.id);
-    load();
+    try {
+      await api.applications.remove(a.id);
+      load();
+    } catch (e: any) {
+      console.error(e);
+      setError(e.message);
+    }
   }
 
   const counts = APPLICATION_STATUSES.map((s) => ({ status: s, n: apps.filter((a) => a.status === s).length })).filter(
@@ -149,6 +162,9 @@ function AppEditor({ versions, onClose, onSaved }: { versions: ResumeVersion[]; 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const dirty =
+    company !== '' || role !== '' || status !== 'applied' || versionId !== '' || appliedAt !== '' || url !== '' || notes !== '';
+
   async function save() {
     if (!company.trim() || !role.trim()) {
       setError('Company and role are required.');
@@ -176,6 +192,7 @@ function AppEditor({ versions, onClose, onSaved }: { versions: ResumeVersion[]; 
     <Modal
       title="Log application"
       onClose={onClose}
+      confirmDiscard={dirty}
       footer={
         <>
           <button className="btn" onClick={onClose}>

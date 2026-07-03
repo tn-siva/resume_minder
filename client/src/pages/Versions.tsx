@@ -28,15 +28,25 @@ export default function Versions() {
 
   async function duplicate(id: number, e: MouseEvent) {
     e.stopPropagation();
-    const v = await api.versions.duplicate(id);
-    await load();
-    nav(`/versions/${v.id}`);
+    try {
+      const v = await api.versions.duplicate(id);
+      await load();
+      nav(`/versions/${v.id}`);
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message);
+    }
   }
   async function remove(id: number, e: MouseEvent) {
     e.stopPropagation();
     if (!window.confirm('Delete this version?')) return;
-    await api.versions.remove(id);
-    load();
+    try {
+      await api.versions.remove(id);
+      load();
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message);
+    }
   }
 
   return (
@@ -102,6 +112,8 @@ function CreateVersion({ onClose, onCreated }: { onClose: () => void; onCreated:
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const dirty = name !== '' || role !== '' || company !== '' || notes !== '';
+
   async function save() {
     if (!name.trim()) {
       setError('Name is required.');
@@ -121,6 +133,7 @@ function CreateVersion({ onClose, onCreated }: { onClose: () => void; onCreated:
     <Modal
       title="New resume version"
       onClose={onClose}
+      confirmDiscard={dirty}
       footer={
         <>
           <button className="btn" onClick={onClose}>
