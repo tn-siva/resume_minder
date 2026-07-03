@@ -40,13 +40,18 @@ r.put('/:id', (req: Request, res: Response) => {
     return;
   }
   const b = req.body ?? {};
-  run(
-    'UPDATE skills SET name=?, category=?, color=?, sort_order=? WHERE id=?',
-    b.name ?? cur.name,
-    b.category === undefined ? cur.category : b.category,
-    b.color === undefined ? cur.color : b.color,
-    b.sort_order ?? cur.sort_order, id,
-  );
+  try {
+    run(
+      'UPDATE skills SET name=?, category=?, color=?, sort_order=? WHERE id=?',
+      b.name ?? cur.name,
+      b.category === undefined ? cur.category : b.category,
+      b.color === undefined ? cur.color : b.color,
+      b.sort_order ?? cur.sort_order, id,
+    );
+  } catch (e: any) {
+    res.status(409).json({ error: e.message });
+    return;
+  }
   res.json(one<SkillRow>('SELECT * FROM skills WHERE id = ?', id));
 });
 

@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { api } from '../api';
 import Modal from './Modal';
 import SkillChip from './SkillChip';
+import { friendlySkillError } from './SkillsManager';
 import type { Bullet, Experience, Skill } from '../types';
+
+const DEFAULT_SKILL_COLOR = '#64748b';
 
 interface Props {
   bullet?: Bullet;
@@ -11,14 +14,24 @@ interface Props {
   defaultExperienceId?: number;
   onClose: () => void;
   onSaved: () => void;
+  onSkillCreated?: () => void;
 }
 
-export default function BulletEditor({ bullet, experiences, skills, defaultExperienceId, onClose, onSaved }: Props) {
+export default function BulletEditor({
+  bullet,
+  experiences,
+  skills,
+  defaultExperienceId,
+  onClose,
+  onSaved,
+  onSkillCreated,
+}: Props) {
   const [text, setText] = useState(bullet?.text ?? '');
   const [metric, setMetric] = useState(bullet?.metric ?? '');
   const [experienceId, setExperienceId] = useState<number>(
     bullet?.experience_id ?? defaultExperienceId ?? experiences[0]?.id ?? 0,
   );
+  const [allSkills, setAllSkills] = useState<Skill[]>(skills);
   const [selected, setSelected] = useState<number[]>(bullet?.skills.map((s) => s.id) ?? []);
   const [favorite, setFavorite] = useState(bullet?.is_favorite ?? false);
   const [saving, setSaving] = useState(false);
@@ -26,6 +39,26 @@ export default function BulletEditor({ bullet, experiences, skills, defaultExper
 
   function toggle(id: number) {
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  }
+
+  async function createSkill() {
+    const name = window.prompt('New skill name')?.trim();
+    if (!name) return;
+    const existing = allSkills.find((s) => s.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      setSelected((sel) => (sel.includes(existing.id) ? sel : [...sel, existing.id]));
+      return;
+    }
+    try {
+      const s = await api.skills.create({ name, color: DEFAULT_SKILL_COLOR });
+      setAllSkills((list) => [...list, s]);
+      setSelected((sel) => [...sel, s.id]);
+      setError(null);
+      onSkillCreated?.();
+    } catch (e) {
+      console.error(e);
+      setError(friendlySkillError(e, name));
+    }
   }
 
   async function save() {
@@ -91,9 +124,12 @@ export default function BulletEditor({ bullet, experiences, skills, defaultExper
       <div className="field">
         <label>Skills</label>
         <div className="picker">
-          {skills.map((s) => (
+          {allSkills.map((s) => (
             <SkillChip key={s.id} skill={s} selected={selected.includes(s.id)} onClick={() => toggle(s.id)} />
           ))}
+          <span className="chip muted clickable" onClick={createSkill}>
+            + new skill
+          </span>
         </div>
       </div>
       <div className="field">

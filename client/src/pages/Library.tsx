@@ -3,6 +3,7 @@ import { api, type BulletQuery } from '../api';
 import SkillChip from '../components/SkillChip';
 import BulletEditor from '../components/BulletEditor';
 import ExperienceEditor from '../components/ExperienceEditor';
+import SkillsManager from '../components/SkillsManager';
 import type { Bullet, Experience, Skill } from '../types';
 
 function fmtDates(e?: Experience): string {
@@ -28,6 +29,7 @@ export default function Library() {
   // editors
   const [bulletEditor, setBulletEditor] = useState<{ bullet?: Bullet; expId?: number } | null>(null);
   const [expEditor, setExpEditor] = useState<{ experience?: Experience } | null>(null);
+  const [skillsManager, setSkillsManager] = useState(false);
 
   const loadMeta = useCallback(async () => {
     const [sk, ex] = await Promise.all([api.skills.list(), api.experiences.list()]);
@@ -64,6 +66,19 @@ export default function Library() {
   const refreshAll = useCallback(async () => {
     await Promise.all([loadMeta(), loadBullets()]);
   }, [loadMeta, loadBullets]);
+
+  // After skill CRUD: reload skills, drop filters pointing at deleted skills, refresh bullet chips.
+  const handleSkillsChanged = useCallback(async () => {
+    try {
+      const sk = await api.skills.list();
+      setSkills(sk);
+      setSelectedSkills((sel) => sel.filter((id) => sk.some((s) => s.id === id)));
+      await loadBullets();
+    } catch (e) {
+      console.error(e);
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, [loadBullets]);
 
   function toggleSkill(id: number) {
     setSelectedSkills((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -158,7 +173,12 @@ export default function Library() {
 
       <div className="library">
         <aside className="card sidebar">
-          <h3>Filter by skill</h3>
+          <div className="sidebar-head">
+            <h3>Filter by skill</h3>
+            <button className="btn btn-ghost btn-sm" onClick={() => setSkillsManager(true)}>
+              Manage
+            </button>
+          </div>
           {selectedSkills.length > 0 && (
             <button className="btn btn-ghost btn-sm" style={{ marginBottom: 10 }} onClick={() => setSelectedSkills([])}>
               Clear ({selectedSkills.length})
@@ -270,12 +290,16 @@ export default function Library() {
           defaultExperienceId={bulletEditor.expId}
           experiences={experiences}
           skills={skills}
+          onSkillCreated={() => loadMeta().catch(console.error)}
           onClose={() => setBulletEditor(null)}
           onSaved={() => {
             setBulletEditor(null);
             refreshAll();
           }}
         />
+      )}
+      {skillsManager && (
+        <SkillsManager skills={skills} onClose={() => setSkillsManager(false)} onChanged={handleSkillsChanged} />
       )}
       {expEditor && (
         <ExperienceEditor
