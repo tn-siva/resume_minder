@@ -7,6 +7,10 @@ async function getBrowser(): Promise<Browser> {
   if (!browserPromise) {
     browserPromise = chromium.launch().catch((e) => {
       browserPromise = null; // allow a retry on the next request
+      console.error(`[pdf] Chromium launch failed: ${e?.message ?? e}`);
+      if (/executable doesn't exist|playwright install/i.test(String(e?.message))) {
+        console.error('[pdf] hint: run `npx playwright install chromium`');
+      }
       throw e;
     });
   }

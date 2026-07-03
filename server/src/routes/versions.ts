@@ -121,12 +121,15 @@ r.get('/:id/export.pdf', async (req: Request, res: Response) => {
   const html = renderResumeHTML(v, profile, theme);
   if (req.query.format === 'html') { res.type('html').send(html); return; }
   try {
+    const start = Date.now();
     const pdf = await htmlToPdf(html);
+    console.log(`[pdf] rendered "${v.name}" (${Math.round(pdf.length / 1024)}kB, ${Date.now() - start}ms)`);
     const safe = String(v.name || 'resume').replace(/[^a-z0-9-_]+/gi, '_').slice(0, 60) || 'resume';
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${safe}.pdf"`);
     res.send(pdf);
   } catch (e: any) {
+    console.error(`[pdf] render failed for "${v.name}": ${e?.message ?? e}`);
     res.status(500).json({ error: 'PDF render failed: ' + (e?.message ?? String(e)) });
   }
 });
